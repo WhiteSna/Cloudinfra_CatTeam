@@ -1,0 +1,18 @@
+﻿
+# Local development files
+.vscode/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.swp
+
+# Local credentials
+.env
+.env.*
+!.env.example
+*.pem
+url_ansible
+.vault_pass*
+.vault-pass*
+vault_password*

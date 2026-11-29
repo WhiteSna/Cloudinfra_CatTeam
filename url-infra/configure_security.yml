@@ -1,0 +1,52 @@
+---
+- name: API 서버 방화벽 설정
+  hosts: api
+  become: true
+
+  tasks:
+    - name: firewalld 관리 패키지 설치
+      ansible.builtin.dnf:
+        name:
+          - firewalld
+          - python3-firewall
+        state: present
+
+    - name: firewalld 서비스 실행
+      ansible.builtin.systemd:
+        name: firewalld
+        state: started
+        enabled: true
+
+    - name: 내부 네트워크의 HTTP 접근 허용
+      ansible.posix.firewalld:
+        zone: public
+        rich_rule: 'rule family="ipv4" source address="172.16.1.0/24" service name="http" accept'
+        permanent: true
+        immediate: true
+        state: enabled
+
+- name: DB 서버 방화벽 설정
+  hosts: db
+  become: true
+
+  tasks:
+    - name: firewalld 관리 패키지 설치
+      ansible.builtin.dnf:
+        name:
+          - firewalld
+          - python3-firewall
+        state: present
+
+    - name: firewalld 서비스 실행
+      ansible.builtin.systemd:
+        name: firewalld
+        state: started
+        enabled: true
+
+    - name: API 서버의 PostgreSQL 접근 허용
+      ansible.posix.firewalld:
+        zone: public
+        rich_rule: 'rule family="ipv4" source address="172.16.1.11/32" port port="5432" protocol="tcp" accept'
+        permanent: true
+        immediate: true
+        state: enabled

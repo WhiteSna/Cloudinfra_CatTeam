@@ -1,0 +1,25 @@
+---
+- name: Nginx 리버스 프록시 설정
+  hosts: api
+  become: true
+
+  tasks:
+    - name: Nginx 설정 파일 배포
+      ansible.builtin.template:
+        src: templates/url-shortener.conf.j2
+        dest: /etc/nginx/conf.d/url-shortener.conf
+        owner: root
+        group: root
+        mode: '0644'
+        backup: true
+      register: nginx_config
+
+    - name: Nginx 설정 문법 검사
+      ansible.builtin.command: nginx -t
+      changed_when: false
+
+    - name: 변경된 Nginx 설정 적용
+      ansible.builtin.systemd:
+        name: nginx
+        state: reloaded
+      when: nginx_config.changed

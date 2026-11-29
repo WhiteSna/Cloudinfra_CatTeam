@@ -1,0 +1,80 @@
+---
+- name: FastAPI 애플리케이션 배포
+  hosts: api
+  become: true
+
+  vars:
+    app_dir: /opt/url-shortener
+    app_user: user1
+    db_host: 172.16.1.12
+    db_port: 5432
+    db_name: short_url_db
+    db_user: short_url_user
+
+  tasks:
+    - name: Python 3.11 설치
+      ansible.builtin.dnf:
+        name:
+          - python3.11
+          - python3.11-pip
+        state: present
+
+    - name: 애플리케이션 디렉터리 생성
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        mode: '0755'
+
+    - name: FastAPI 소스 코드 배포
+      ansible.builtin.copy:
+        src: files/url-shortener/
+        dest: "{{ app_dir }}/"
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        mode: '0644'
+        directory_mode: '0755'
+      notify: Restart FastAPI
+
+    - name: Python 가상환경 생성
+      ansible.builtin.command:
+        cmd: "python3.11 -m venv {{ app_dir }}/.venv"
+        creates: "{{ app_dir }}/.venv/bin/python"
+      become_user: "{{ app_user }}"
+
+    - name: Python 라이브러리 설치
+      ansible.builtin.pip:
+        requirements: "{{ app_dir }}/requirements.txt"
+        executable: "{{ app_dir }}/.venv/bin/pip"
+      become_user: "{{ app_user }}"
+      notify: Restart FastAPI
+
+    - name: 데이터베이스 연결 정보 생성
+      ansible.builtin.copy:
+        dest: "{{ app_dir }}/.env"
+        content: |
+          DATABASE_URL=postgresql+psycopg://{{ db_user }}:{{ db_password | urlencode | replace('/', '%2F') }}@{{ db_host }}:{{ db_port }}/{{ db_name }}
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        mode: '0600'
+      no_log: true
+      diff: false
+      notify: Restart FastAPI
+
+    - name: SELinux 파일 컨텍스트 복원
+      ansible.builtin.command:
+        cmd: "restorecon -R {{ app_dir }}"
+      changed_when: false
+
+  handlers:
+    - name: Restart FastAPI
+      ansible.builtin.service_facts:
+      listen: Restart FastAPI
+
+    - name: Restart existing FastAPI service
+      ansible.builtin.systemd:
+        name: url-shortener
+        state: restarted
+      when: "'url-shortener.service' in ansible_facts.services"
+      listen: Restart FastAPI

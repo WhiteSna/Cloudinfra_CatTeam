@@ -1,0 +1,35 @@
+---
+- name: FastAPI 시스템 서비스 등록
+  hosts: api
+  become: true
+
+  vars:
+    app_user: user1
+    app_dir: /opt/url-shortener
+
+  tasks:
+    - name: systemd 서비스 설정 파일 배포
+      ansible.builtin.template:
+        src: templates/url-shortener.service.j2
+        dest: /etc/systemd/system/url-shortener.service
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Reload and restart FastAPI
+
+    - name: Handler 즉시 실행
+      ansible.builtin.meta: flush_handlers
+
+    - name: FastAPI 서비스 실행 및 자동 시작
+      ansible.builtin.systemd:
+        name: url-shortener
+        daemon_reload: true
+        enabled: true
+        state: started
+
+  handlers:
+    - name: Reload and restart FastAPI
+      ansible.builtin.systemd:
+        name: url-shortener
+        daemon_reload: true
+        state: restarted

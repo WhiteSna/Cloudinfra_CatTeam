@@ -1,0 +1,33 @@
+---
+- import_playbook: install_db.yml
+- import_playbook: create_db.yml
+- import_playbook: configure_db.yml
+
+- import_playbook: install_nginx.yml
+- import_playbook: deploy_api.yml
+- import_playbook: configure_security.yml
+- import_playbook: configure_selinux.yml
+- import_playbook: configure_systemd.yml
+- import_playbook: configure_nginx.yml
+
+- name: 단축 URL 서비스 통합 상태 검증
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: API 및 데이터베이스 연결 상태 확인
+      ansible.builtin.uri:
+        url: http://172.16.1.11/health
+        method: GET
+        status_code: 200
+        return_content: true
+      register: health_result
+
+    - name: 서비스 정상 상태 검증
+      ansible.builtin.assert:
+        that:
+          - health_result.json.status == "ok"
+          - health_result.json.database == "connected"
+        success_msg: "단축 URL 서비스가 정상적으로 작동합니다."
+        fail_msg: "서비스 또는 데이터베이스 연결에 문제가 있습니다."
