@@ -1,9 +1,19 @@
-﻿# 환경변수 파일 (비밀번호 등 민감정보 보호)
-.env
+# 로컬 개발 도구와 편집기 임시 파일
+.vscode/
+*.swp
 
-# Python 가상환경 및 캐시
+# Python 가상환경과 캐시
 .venv/
-app/.venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+
+# 로컬 환경변수와 인증 정보
+.env
+.env.*
+!.env.example
+*.pem
+url_ansible
+.vault_pass*
+.vault-pass*
+vault_password*

@@ -1,0 +1,26 @@
+---
+- name: 단축 URL 서비스 데이터베이스 구성
+  hosts: db
+  become: true
+
+  tasks:
+    - name: PostgreSQL 관리용 Python 드라이버 설치
+      ansible.builtin.dnf:
+        name: python3-psycopg2
+        state: present
+
+    - name: 서비스 전용 DB 사용자 생성
+      community.postgresql.postgresql_user:
+        name: short_url_user
+        password: "{{ db_password }}"
+        state: present
+      become_user: postgres
+      no_log: true
+
+    - name: 서비스 전용 데이터베이스 생성
+      community.postgresql.postgresql_db:
+        name: short_url_db
+        owner: short_url_user
+        encoding: UTF8
+        state: present
+      become_user: postgres
