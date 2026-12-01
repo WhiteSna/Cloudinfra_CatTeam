@@ -63,6 +63,7 @@ HashiCorp 공식 패키지 저장소를 이용한다.
 sudo dnf install -y yum-utils
 sudo yum-config-manager --add-repo https://rpm.releases.hashicorp.com/RHEL/hashicorp.repo
 dnf list --showduplicates terraform
+sudo dnf install -y terraform-1.17.1
 ```
 
 팀 Terraform 코드의 required_version 조건과
