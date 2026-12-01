@@ -87,3 +87,28 @@ AWS 인증 및 실제 클라우드 리소스 구축 전.
 - IAM Role 및 S3 백업 정책
 - Route 53 DNS 구성
 - AWS 인증 및 기존 Terraform State 확보 후 실제 적용 검증
+
+## 2026-12-01 — AWS 보안 분리 설계
+
+### 완료 작업
+- PR #13 main 반영 확인
+- 최신 main 브랜치 동기화
+- 기존 Bastion, DB, Monitoring Security Group 분석
+- 서버별 허용 통신 정책 설계
+- 관리자 IPv4 /32 기반 Bastion SSH 접근 제한 코드 작성
+- SSH 허용 CIDR 입력값 검증 기능 추가
+- Bastion Source/Destination Check 비활성화 설정
+- terraform fmt 및 validate 성공
+- 준우님 AWS Ansible Pull 플레이북 연동 요구사항 검토
+
+### 관련 문서
+[보안 분리 설계 가이드](../docs/aws-infra/03-security-design.md)
+
+### 다음 작업
+- WireGuard VPN 설치 및 설정 자동화
+- 팀원별 VPN 접근 권한 분리
+- IAM Role 및 DB 인증정보 전달 구조 설계
+- S3 백업 및 Route 53 구성
+
+### 현재 상태
+보안 관련 Terraform 코드 개발 및 로컬 검증 완료. 실제 AWS 적용 및 접속 검증 예정.
