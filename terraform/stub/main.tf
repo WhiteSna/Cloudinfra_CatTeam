@@ -262,6 +262,8 @@ resource "aws_instance" "bastion_ec2" {
   subnet_id              = aws_subnet.public_subnet[0].id
   vpc_security_group_ids = [aws_security_group.this["bastion"].id]
   key_name               = "ec2-key-seoul"
+  source_dest_check      = false
+
   tags = {
     Name = "stub-bastion-a"
     Role = "bastion"
