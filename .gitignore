@@ -17,3 +17,29 @@ url_ansible
 .vault_pass*
 .vault-pass*
 vault_password*
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+*.tfvars
+*.tfvars.json
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# AWS / SSH / WireGuard credentials
+.aws/
+*.key
+*.ppk
+catteam_aws
+wg0.conf
+wireguard/private/
