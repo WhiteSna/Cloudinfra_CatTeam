@@ -123,9 +123,10 @@ resource "aws_route_table" "private_rt" {
 }
 
 resource "aws_route_table_association" "private" {
-  count          = 4
-  subnet_id      = aws_subnet.private_subnet[count.index].id
-  route_table_id = aws_route_table.private_rt.id
+  count     = 4
+  subnet_id = aws_subnet.private_subnet[count.index].id
+
+  route_table_id = count.index % 2 == 0 ? aws_route_table.private_rt.id : aws_route_table.private_rt_c.id
 }
 
 resource "aws_security_group" "this" {
@@ -282,9 +283,13 @@ resource "aws_s3_bucket" "backup" {
 
 # 엔드 포인트 생성과 프라이빗 라우팅 테이블 붙이기
 resource "aws_vpc_endpoint" "s3" {
-  vpc_id          = aws_vpc.main.id
-  service_name    = "com.amazonaws.ap-northeast-2.s3"
-  route_table_ids = [aws_route_table.private_rt.id]
+  vpc_id       = aws_vpc.main.id
+  service_name = "com.amazonaws.ap-northeast-2.s3"
+
+  route_table_ids = [
+    aws_route_table.private_rt.id,
+    aws_route_table.private_rt_c.id
+  ]
 }
 
 output "vpc_id" { value = aws_vpc.main.id }
