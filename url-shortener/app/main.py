@@ -93,7 +93,10 @@ def read_url(short_code: str, db: Session = Depends(get_db)) -> URL:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="단축 코드를 찾을 수 없습니다.")
     return url
 
-
+@app.get("/healthz", summary="ALB 헬스체크")
+def healthz() -> dict[str, str]:
+    return {"status": "ok"}
+    
 @app.get("/health", response_model=None, summary="서버 및 데이터베이스 상태를 확인합니다")
 def health_check(db: Session = Depends(get_db)) -> JSONResponse | dict[str, str]:
     """간단한 DB 쿼리로 연결 상태를 검사하고 장애 시 HTTP 503을 반환합니다."""
