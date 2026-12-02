@@ -147,3 +147,113 @@ AWS 인증 및 실제 클라우드 리소스 구축 전.
 
 기존 AWS 계정에 종속된 SSH Key Pair 설정을
 재사용 가능한 Terraform 코드로 개선하였다.
+
+## 2026-12-02 — AWS 실제 구축 및 WireGuard VPN 검증
+
+### 작업 목표
+
+Terraform 기반 AWS 인프라 실제 구축 및 VMware 관리 서버와
+AWS Private Network 간 보안 관리 접속 환경 구현.
+
+### AWS 인프라 완료 작업
+
+- PR #16 main 병합 및 로컬 반영 (9fd3229)
+- 개인 AWS Free Plan 테스트 계정 사용
+- AWS CLI 브라우저 기반 임시 자격 증명 인증
+- credential_process 기반 Terraform 인증 연동
+- 기존 AWS 리소스 및 Terraform State 확인
+- Ubuntu 22.04 및 Rocky Linux 8.10 AMI 조회
+- t3.micro 및 t3.small 인스턴스 조회
+- 관리자 공인 IPv4 /32 기반 SSH 접근 설정
+- Terraform Plan 및 Apply 성공
+- AWS 리소스 54개 신규 생성
+- Multi-AZ VPC 및 Subnet 6개 구축
+- NAT Gateway 및 AZ별 Route Table 구축
+- Bastion, DB 2대, Monitoring EC2 구축
+- S3 Bucket 및 Gateway Endpoint 생성
+- EC2 4대 running 상태 검증
+- Terraform State 및 Plan 파일 권한 보호
+- Bastion SSH 공개키 인증 성공
+
+### WireGuard VPN 완료 작업
+
+- AWS Ubuntu Bastion WireGuard 설치
+- WireGuard 서버 전용 Key Pair 생성
+- VMware 기존 클라이언트 Key Pair 검증
+- VPN 네트워크 주소 충돌 확인
+- WireGuard Server 및 Client 설정
+- IP Forwarding 활성화
+- MASQUERADE 구성
+- iptables 기반 VPN 사용자 접근 제어 구성
+- Split Tunnel 구성
+- WireGuard Handshake 성공
+- Private EC2 3대 SSH 접속 성공
+- 미허용 TCP 포트 차단 검증
+- systemd 기반 양쪽 VPN 자동 실행 설정
+- sysctl 기반 IP Forwarding 영구 설정
+- Bastion 재부팅 자동 복구 테스트
+- 재부팅 후 방화벽 및 NAT 자동 복구 검증
+
+### 실제 검증 결과
+
+| 검증 항목 | 결과 |
+|---|---|
+| Terraform Apply | 54 added, 0 changed, 0 destroyed |
+| Terraform State 항목 | 56 |
+| EC2 구축 | 4대 |
+| VPN 최초 Ping | 4/4 성공 |
+| VPN 최초 평균 RTT | 6.152ms |
+| 정상 상태 패킷 손실률 | 0% |
+| Private EC2 SSH | 3/3 성공 |
+| 미허용 포트 접근 제한 | TCP 5432, 3000 |
+| Bastion 재부팅 복구 응답 간격 | 17.372초 |
+| 재부팅 테스트 전송/수신 | 48/32 |
+| 재부팅 테스트 손실 패킷 | 16 |
+| 재부팅 후 Private EC2 SSH | 3/3 성공 |
+| WireGuard 자동 복구 | 성공 |
+| IP Forwarding 자동 복구 | 성공 |
+| iptables 및 NAT 자동 복구 | 성공 |
+| 재부팅 후 DROP 카운터 | 0 -> 6 packets |
+
+### 트러블슈팅
+
+- Bastion 재부팅 직후 SSH Connection refused 발생
+- 재접속 실패 상태에서 관리 서버에 검증 명령어 실행
+- hostname 및 프롬프트로 실행 대상 확인
+- Bastion 정상 접속 이후 방화벽 및 NAT 재검증
+- 수동 WireGuard 종료 후 systemd 서비스로 전환
+
+### 기술적 성과
+
+- Terraform 기반 실제 클라우드 인프라 프로비저닝
+- VMware와 AWS를 연결하는 하이브리드 관리 네트워크 구현
+- VPN Peer 및 목적지 포트 기반 네트워크 접근 제어 구현
+- Private EC2 관리 접속 및 차단 정책 실측 검증
+- 단일 Bastion 재부팅 시 VPN 자동 복구 검증
+- 서비스 부팅 로그 및 패킷 카운터 기반 검증 근거 확보
+
+### 관련 문서
+
+- [AWS 실제 인프라 구축 가이드](../docs/aws-infra/05-aws-deployment.md)
+- [WireGuard VPN 구축 및 복구 가이드](../docs/aws-infra/06-wireguard-setup.md)
+
+### 후속 작업
+
+- 팀원별 독립적인 VPN Peer 및 SSH 사용자 구성
+- IAM 최소 권한 정책 및 Role 설계
+- S3 백업 보호 정책 및 실제 복구 검증
+- Route 53 DNS 구성
+- B 담당 ALB 및 ASG 연동
+- DB Active-Standby 복제 및 장애 전환 검증
+- Bastion 이중화 및 장애 전환 설계
+- WireGuard 설정 자동화
+- Terraform Remote State 관리 검토
+- AWS 리소스 유지 비용 및 팀 계정 운영 방식 협의
+
+### 현재 상태
+
+AWS 기반 인프라 및 단일 Bastion VPN 구축과
+재부팅 복구 테스트 완료.
+
+Bastion HA, 팀원별 권한 분리, DB 복제,
+전체 서비스 통합 구축은 후속 작업으로 진행한다.
