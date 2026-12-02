@@ -108,6 +108,10 @@ def health_check(db: Session = Depends(get_db)) -> JSONResponse | dict[str, str]
     return {"status": "ok", "database": "connected"}
 
 
+@app.get("/healthz")
+def healthz():
+    return {"status": "ok"}
+    
 @app.get("/{short_code}", response_class=RedirectResponse, summary="원본 URL로 리다이렉트합니다")
 def redirect_to_original(short_code: str, db: Session = Depends(get_db)) -> RedirectResponse:
     """코드가 있으면 접속 횟수를 먼저 증가시키고 HTTP 307로 원본 URL에 이동시킵니다."""
