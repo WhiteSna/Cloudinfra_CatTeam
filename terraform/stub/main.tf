@@ -235,7 +235,7 @@ resource "aws_instance" "data_ec2" {
   instance_type          = "t3.micro"
   subnet_id              = aws_subnet.private_subnet[count.index + 2].id
   vpc_security_group_ids = [aws_security_group.this["db"].id]
-  key_name               = "ec2-key-seoul"
+  key_name               = aws_key_pair.admin.key_name
   tags = {
     Name = count.index == 0 ? "stub-db-a" : "stub-db-c",
     Role = "db"
@@ -248,7 +248,7 @@ resource "aws_instance" "mon_ec2" {
   instance_type          = "t3.small"
   subnet_id              = aws_subnet.private_subnet[1].id
   vpc_security_group_ids = [aws_security_group.this["mon"].id]
-  key_name               = "ec2-key-seoul"
+  key_name               = aws_key_pair.admin.key_name
   tags = {
     Name = "stub-mon-c"
     Role = "mon"
@@ -261,7 +261,7 @@ resource "aws_instance" "bastion_ec2" {
   instance_type          = "t3.micro"
   subnet_id              = aws_subnet.public_subnet[0].id
   vpc_security_group_ids = [aws_security_group.this["bastion"].id]
-  key_name               = "ec2-key-seoul"
+  key_name               = aws_key_pair.admin.key_name
   source_dest_check      = false
 
   tags = {

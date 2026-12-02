@@ -112,3 +112,38 @@ AWS 인증 및 실제 클라우드 리소스 구축 전.
 
 ### 현재 상태
 보안 관련 Terraform 코드 개발 및 로컬 검증 완료. 실제 AWS 적용 및 접속 검증 예정.
+
+## 2026-12-02 — AWS SSH Key Pair 자동 등록
+
+### 작업 내용
+
+- 로컬 main 및 A 담당 브랜치 최신화
+- 최신 main 커밋 df43eea 반영
+- 팀원의 ALB health check 관련 변경사항 반영
+- 이한님 전달 SSH Key Pair 코드 검토
+- key_pair.tf 신규 작성
+- SSH 공개키 경로 변수화
+- DB, Monitoring, Bastion EC2 Key Pair 참조 변경
+- HA 연동용 key_name Output 추가
+- SSH Key Pair 구축 가이드 작성
+
+### 검증 결과
+
+- Git fast-forward merge 성공
+- 기존 SSH 공개키 Fingerprint 일치
+- terraform fmt 완료
+- terraform validate 성공
+
+### 미완료 및 후속 작업
+
+- AWS CLI 개인 계정 인증
+- Terraform State 및 비용 확인
+- Terraform plan 및 apply
+- Bastion SSH 접속 검증
+- WireGuard 서버 구축 및 VPN 연결
+- AWS Organizations 도입 여부 팀 협의
+
+### 변경 목적
+
+기존 AWS 계정에 종속된 SSH Key Pair 설정을
+재사용 가능한 Terraform 코드로 개선하였다.
