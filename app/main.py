@@ -61,7 +61,9 @@ def shorten_url(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="데이터베이스 저장 중 오류가 발생했습니다.",
         ) from exc
-
+@app.get("/healthz")
+def healthz():
+    return {"status": "ok"}
 
 # [기능 4] 특정 단축 코드의 상세 정보(원본 URL, 생성 시간, 접속 횟수)를 조회합니다.
 # 주의: /{short_code} 보다 먼저 선언해야 /api/urls/... 경로가 /{short_code} 로 잘못 잡히지 않습니다.
