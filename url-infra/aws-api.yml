@@ -84,7 +84,6 @@
         - "80"
         - "9100"
         - "9113"
-      when: firewalld_svc.status.ActiveState | default('inactive') == 'active'
 
     - name: SELinux 관리 패키지 설치
       ansible.builtin.dnf:
