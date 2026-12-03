@@ -105,7 +105,7 @@ watch -n 30 'aws autoscaling describe-auto-scaling-groups --auto-scaling-group-n
 | 자동 복구 (unhealthy 서버 교체) | ✅ |
 | k6 부하 12분, 최대 20 VU | ✅ 요청 233,606건 · **실패 0%** · 평균 6.3ms · p95 8.6ms |
 | 자동 확장 | ✅ 부하 중 **2 → 4대** (19:21) |
-| 자동 축소 | ⏳ 부하 종료 15분 후 4 → 2대 확인 |
+| 자동 축소 | ✅ 부하 종료 후 **4 → 2대** |
 
 ---
 
