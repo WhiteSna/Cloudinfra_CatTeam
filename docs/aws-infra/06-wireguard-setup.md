@@ -433,3 +433,21 @@ systemd를 통한 재실행 이후 정상 동작을 확인하였다.
 
 WireGuard 설정을 자동화하는 Ansible 역할 및
 Bastion 이중화 구성은 후속 작업으로 진행한다.
+
+
+## 17. 후속 업데이트 (2026-12-03)
+
+본 문서는 2026-12-02 관리자 단독 VPN 구축 및
+Bastion 재부팅 복구 테스트 당시의 기록이다.
+
+이후 팀원 5명의 VPN Peer 등록 및
+사용자별 접근 제어 정책을 추가하였다.
+
+최신 팀원 접근 정책은 아래 문서를 참고한다.
+
+- [팀원별 VPN 접근 제어](07-team-vpn-access.md)
+- [Linux SSH 및 권한 분리](08-linux-access-control.md)
+- [Monitoring 네트워크 접근 정책](09-monitoring-network-access.md)
+
+팀원별 정책 확장 이후의 전체 재부팅 검증 및
+Bastion 이중화는 후속 작업으로 진행한다.
