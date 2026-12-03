@@ -1,0 +1,6 @@
+alert_email  = "you@example.com"
+db_name      = "<DB 이름>"
+db_user      = "<DB 사용자>"
+db_password  = "<DM으로 받기>"
+enable_https = false
+domain       = "example.com"
