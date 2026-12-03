@@ -34,6 +34,7 @@ locals {
     bastion_pg  = { port = 5432, sg = "bastion" }
     mon_node    = { port = 9100, sg = "mon" }
     mon_pg      = { port = 9187, sg = "mon" }
+    db_pg       = { port = 5432, sg = "db" }
   }
 
   mon_out = {
@@ -300,3 +301,25 @@ output "app_subnet_ids" { value = slice(aws_subnet.private_subnet[*].id, 0, 2) }
 output "sg_ids" { value = { for k, v in aws_security_group.this : k => v.id } }
 output "bastion_public_ip" { value = aws_eip.bastion.public_ip }
 output "db_private_ip" { value = aws_instance.data_ec2[*].private_ip }
+# DB 스트리밍 복제용: db SG 끼리 5432 (in 은 db_in 의 db_pg)
+resource "aws_vpc_security_group_egress_rule" "db_repl_out" {
+  security_group_id            = aws_security_group.this["db"].id
+  ip_protocol                  = "tcp"
+  from_port                    = 5432
+  to_port                      = 5432
+  referenced_security_group_id = aws_security_group.this["db"].id
+}
+
+# 백업 버킷: 30일 지난 백업 자동 삭제
+resource "aws_s3_bucket_lifecycle_configuration" "backup" {
+  bucket = aws_s3_bucket.backup.id
+
+  rule {
+    id     = "expire-30d"
+    status = "Enabled"
+    filter {}
+    expiration {
+      days = 30
+    }
+  }
+}
