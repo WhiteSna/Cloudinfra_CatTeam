@@ -59,25 +59,14 @@
       become_user: "{{ app_user }}"
       notify: Restart FastAPI
 
-    - name: firewalld 관리 패키지 설치
-      ansible.builtin.dnf:
-        name:
-          - firewalld
-          - python3-firewall
-        state: present
-
-    - name: firewalld 서비스 실행
+    # AWS 는 보안그룹(SG)이 방화벽 역할: 80=ALB, 9100/9113=mon 만 허용
+    # firewalld 는 사용하지 않음 (ansible-pull 에서 포트 허용 단계가 멈추는 문제)
+    - name: firewalld 비활성화 (AWS 는 SG 사용)
       ansible.builtin.systemd:
         name: firewalld
-        state: started
-        enabled: true
-      register: firewalld_svc
-
-    - name: firewalld 포트 허용 (80, 9100, 9113)
-      ansible.builtin.shell: |
-        firewall-cmd --permanent --add-port=80/tcp --add-port=9100/tcp --add-port=9113/tcp
-        firewall-cmd --reload
-      changed_when: true
+        state: stopped
+        enabled: false
+      failed_when: false
 
     - name: SELinux 관리 패키지 설치
       ansible.builtin.dnf:
