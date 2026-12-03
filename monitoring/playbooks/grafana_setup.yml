@@ -1,0 +1,51 @@
+﻿---
+# Grafana 시각화 도구 설치 플레이북
+# 실행 대상: monitoring 인벤토리 그룹 (AWS Monitoring 서버: 10.0.11.39, Rocky Linux 8.10)
+- name: "시각화 도구: Grafana 설치"
+  hosts: monitoring
+  become: yes
+
+  tasks:
+    # 대상 노드의 OS 계열(RedHat / Debian 등)을 확인합니다.
+    - name: "플랫폼 정보 수집"
+      ansible.builtin.setup:
+        gather_subset: min
+
+    # Rocky Linux(RedHat 계열) 저장소 등록 및 패키지 다운로드에 필요한 도구를 설치합니다.
+    - name: "필수 패키지 설치(RedHat 계열)"
+      when: ansible_facts['os_family'] == "RedHat"
+      ansible.builtin.dnf:
+        name:
+          - wget
+          - gnupg2
+        state: present
+
+    # 공식 Grafana YUM 저장소 설정 파일을 생성합니다.
+    - name: "Grafana YUM 저장소 등록 (RedHat 계열)"
+      when: ansible_facts['os_family'] == "RedHat"
+      ansible.builtin.copy:
+        dest: /etc/yum.repos.d/grafana.repo
+        content: |
+          [grafana]
+          name=grafana
+          baseurl=https://rpm.grafana.com
+          repo_gpgcheck=1
+          enabled=1
+          gpgcheck=1
+          gpgkey=https://rpm.grafana.com/gpg.key
+          sslverify=1
+          sslcacert=/etc/pki/tls/certs/ca-bundle.crt
+
+    # Grafana 패키지를 설치합니다.
+    - name: "Grafana 설치 (RedHat 계열)"
+      when: ansible_facts['os_family'] == "RedHat"
+      ansible.builtin.dnf:
+        name: grafana
+        state: present
+
+    # Grafana 서비스를 시작하고 부팅 시 자동 실행되도록 설정합니다.
+    - name: "Grafana 서비스 시작 및 부팅 시 자동실행"
+      ansible.builtin.systemd:
+        name: grafana-server
+        state: started
+        enabled: yes

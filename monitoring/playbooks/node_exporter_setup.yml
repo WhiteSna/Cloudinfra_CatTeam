@@ -1,0 +1,85 @@
+﻿---
+# Node Exporter 설치 플레이북
+# 실행 대상: targets 인벤토리 그룹 (모니터링 대상 서버들)
+- name: "Node Exporter 설치"
+  hosts: targets
+  become: yes
+  vars:
+    node_exporter_version: "1.7.0"
+    node_exporter_user: "node_exporter"
+
+  tasks:
+    # Debian/Ubuntu 계열 노드의 필수 압축/해제 도구를 설치합니다.
+    - name: "1. ubuntu 필수 라이브러리 설치"
+      apt:
+        name: [unzip, tar, python3-apt]
+        update_cache: yes
+        state: present
+      when: ansible_os_family == "Debian"
+
+    # Rocky Linux(RedHat 계열) 노드의 필수 압축/해제 도구를 설치합니다.
+    - name: "2. rocky 필수 라이브러리 설치"
+      dnf:
+        name: [tar, gzip]
+        state: present
+      when: ansible_os_family == "RedHat"
+
+    # root 권한 남용을 피하기 위해 로그인 셸이 없는 전용 시스템 계정을 생성합니다.
+    - name: "3. Node Exporter 전용 시스템 계정 생성"
+      user:
+        name: "{{ node_exporter_user }}"
+        system: yes
+        shell: /sbin/nologin
+        create_home: no
+        state: present
+
+    # GitHub에서 지정한 버전의 Node Exporter 바이너리 아카이브를 내려받습니다.
+    - name: "4. Node Exporter 패키지 다운로드"
+      get_url:
+        url: "https://github.com/prometheus/node_exporter/releases/download/v{{ node_exporter_version }}/node_exporter-{{ node_exporter_version }}.linux-amd64.tar.gz"
+        dest: "/tmp/node_exporter-{{ node_exporter_version }}.linux-amd64.tar.gz"
+        mode: '0644'
+
+    # 내려받은 tar.gz 파일을 /tmp 경로에 압축 해제합니다.
+    - name: "5. 압축 풀기"
+      unarchive:
+        src: "/tmp/node_exporter-{{ node_exporter_version }}.linux-amd64.tar.gz"
+        dest: "/tmp"
+        remote_src: yes
+
+    # 실행 파일을 /usr/local/bin 경로로 복사하고 실행 권한(0755)을 부여합니다.
+    - name: "6. 실행 파일 이동 및 권한 설정"
+      copy:
+        src: "/tmp/node_exporter-{{ node_exporter_version }}.linux-amd64/node_exporter"
+        dest: "/usr/local/bin/node_exporter"
+        owner: root
+        group: root
+        mode: '0755'
+        remote_src: yes
+
+    # 전용 계정(node_exporter)으로 백그라운드 실행되도록 systemd 유닛 파일을 등록합니다.
+    - name: "7. Node Exporter 서비스 등록 (Systemd)"
+      copy:
+        dest: "/etc/systemd/system/node_exporter.service"
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=Node Exporter
+          After=network.target
+
+          [Service]
+          User={{ node_exporter_user }}
+          Group={{ node_exporter_user }}
+          ExecStart=/usr/local/bin/node_exporter
+          Restart=always
+
+          [Install]
+          WantedBy=multi-user.target
+
+    # systemd 데몬을 리로드한 뒤 node_exporter 서비스를 시작하고 부팅 시 자동 실행을 활성화합니다.
+    - name: "8. 서비스 시작 및 활성화"
+      systemd:
+        name: node_exporter
+        state: started
+        enabled: yes
+        daemon_reload: yes

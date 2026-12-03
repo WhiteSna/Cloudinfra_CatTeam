@@ -1,0 +1,22 @@
+﻿---
+# Prometheus 설치 및 감시 대상 설정 플레이북
+# 실행 대상: monitoring 인벤토리 그룹 (AWS Monitoring 서버: 10.0.11.39)
+- name: "Prometheus 설치 및 감시 대상 등록"
+  hosts: monitoring
+  become: yes
+  vars:
+    # 리소스(2 vCPU, 약 1.7GiB RAM, 10GB 디스크)를 고려해 수집 대상을 최소 핵심부터 등록합니다.
+    # 실제 DB/Bastion/App IP가 확인된 뒤 타깃을 추가하세요.
+    prometheus_targets:
+      node:
+        - targets:
+            - "127.0.0.1:9100"
+          labels:
+            env: "aws"
+  tasks:
+    # prometheus.prometheus 컬렉션의 prometheus 역할을 사용해 설치합니다.
+    - name: "Prometheus 설치 및 설정 (collection 활용)"
+      include_role:
+        name: prometheus.prometheus.prometheus
+      vars:
+        prometheus_version: "2.47.0"
