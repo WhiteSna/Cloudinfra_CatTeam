@@ -1,4 +1,4 @@
----
+﻿---
 - name: AWS API 서버(ansible-pull) 환경 구성
   hosts: localhost
   connection: local
@@ -155,7 +155,7 @@
 
     - name: /health 엔드포인트 200 응답 확인
       ansible.builtin.uri:
-        url: http://127.0.0.1/health
+        url: http://127.0.0.1/healthz
         method: GET
         status_code: 200
         return_content: true
