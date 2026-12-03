@@ -198,7 +198,7 @@ resource "aws_launch_template" "app" {
   user_data = base64encode(templatefile("${path.module}/user_data.sh.tftpl", {
     repo_url    = var.repo_url
     repo_branch = var.repo_branch
-    db_url      = "postgresql://${var.db_user}:${urlencode(var.db_password)}@${var.db_host}:5432/${var.db_name}"
+    db_url      = "postgresql+psycopg://${var.db_user}:${urlencode(var.db_password)}@${var.db_host}:5432/${var.db_name}"
   }))
 
   tag_specifications {
