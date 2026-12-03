@@ -126,6 +126,13 @@
         mode: "0644"
       notify: Reload and restart FastAPI
 
+    - name: 기본 server의 default_server 해제
+      ansible.builtin.replace:
+        path: /etc/nginx/nginx.conf
+        regexp: '\s+default_server'
+        replace: ''
+      register: nginx_default
+
     - name: Nginx 설정 파일 배포
       ansible.builtin.template:
         src: templates/url-shortener.conf.j2
@@ -144,7 +151,7 @@
       ansible.builtin.systemd:
         name: nginx
         state: reloaded
-      when: nginx_config.changed
+      when: nginx_config.changed or nginx_default.changed
 
     - name: FastAPI 서비스 실행 및 자동 시작
       ansible.builtin.systemd:
