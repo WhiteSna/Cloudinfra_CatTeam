@@ -74,16 +74,10 @@
       register: firewalld_svc
 
     - name: firewalld 포트 허용 (80, 9100, 9113)
-      ansible.posix.firewalld:
-        zone: public
-        port: "{{ item }}/tcp"
-        permanent: true
-        immediate: true
-        state: enabled
-      loop:
-        - "80"
-        - "9100"
-        - "9113"
+      ansible.builtin.shell: |
+        firewall-cmd --permanent --add-port=80/tcp --add-port=9100/tcp --add-port=9113/tcp
+        firewall-cmd --reload
+      changed_when: true
 
     - name: SELinux 관리 패키지 설치
       ansible.builtin.dnf:
