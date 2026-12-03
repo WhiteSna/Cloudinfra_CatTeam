@@ -257,3 +257,117 @@ AWS 기반 인프라 및 단일 Bastion VPN 구축과
 
 Bastion HA, 팀원별 권한 분리, DB 복제,
 전체 서비스 통합 구축은 후속 작업으로 진행한다.
+
+
+## 2026-12-03 — 팀원별 접근 제어 및 AWS 인프라 확장
+
+### 작업 목표
+
+팀원별 독립적인 AWS 개발 환경을 제공하고
+VPN, Linux SSH, IAM 접근 권한을 분리한다.
+
+### WireGuard VPN 및 네트워크
+
+- 팀원 5명의 독립적인 VPN Peer 구성
+- 사용자별 VPN IP 및 공개키 등록
+- 목적지 및 포트 기반 iptables 접근 제어
+- Default Deny 및 Peer별 MASQUERADE 구성
+- 런타임 정책과 영구 설정 동시 관리
+- WireGuard 설정 변경 전 백업 수행
+
+### Linux SSH 및 Monitoring
+
+- Monitoring 및 DB 담당자 개별 SSH 계정 생성
+- Ed25519 공개키 인증 구성
+- authorized_keys 파일 권한 및 SELinux 검증
+- SSH 인증 로그와 공개키 Fingerprint 비교
+- Monitoring 담당자 sudo 권한 부여
+- Grafana 3000 및 Prometheus 9090 VPN 정책 추가
+- DB 및 Bastion Exporter 통신 정책 유지
+
+### AWS IAM
+
+- HA 담당 전용 IAM User 생성
+- Console Access 활성화
+- 최초 로그인 비밀번호 변경 설정
+- 본인 MFA 등록 정책 구성
+- MFA 확인 후 서비스별 FullAccess 부여
+- 장기 Access Key 미발급
+- CLI 및 Terraform 임시 자격 증명 연동 안내
+
+### Terraform 인프라 업데이트
+
+- PR #18 및 #19 변경 사항 확인
+- Git Fast-forward Merge
+- Terraform State 백업 및 Validate
+- 기존 Bastion 관리자 SSH 허용 변수 유지
+- DB 복제용 TCP 5432 Inbound 및 Outbound 추가
+- S3 백업 버킷 30일 Lifecycle 적용
+- 저장된 Plan 파일 기반 Apply
+- AWS CLI 기반 적용 결과 교차 검증
+- 기존 VPN 및 SSH 연결 재검증
+- PR #20 코드 동기화 완료
+
+### 실제 검증 결과
+
+| 검증 항목 | 결과 |
+|---|---|
+| 팀원 VPN Handshake | 5/5 확인 |
+| Monitoring 담당자 SSH | 성공 |
+| DB 담당자 SSH | 2/2 성공 |
+| Monitoring sudo | root 확인 |
+| Terraform Plan | 3 added, 0 changed, 0 destroyed |
+| Terraform Apply | 3 added, 0 changed, 0 destroyed |
+| DB 복제 SG | Inbound/Outbound 확인 |
+| S3 Lifecycle | Enabled, 30일 |
+| 관리자 VPN Ping | 4/4 성공 |
+| 평균 RTT | 5.920ms |
+| 패킷 손실률 | 0% |
+| 관리자 Private EC2 SSH | 3/3 성공 |
+| HA 담당 IAM 관리형 정책 | 7개 |
+| HA 담당 MFA | 1개 |
+| HA 담당 장기 Access Key | 0개 |
+
+### 기술적 성과
+
+- 팀원별 독립적인 VPN 및 SSH 인증 환경 구성
+- 네트워크, OS, IAM 계층별 접근 제어
+- 기존 AWS 리소스 교체 없이 인프라 변경 적용
+- Terraform State 및 AWS 실제 설정 교차 검증
+- 변경 전 백업 및 변경 후 접속 검증 절차 수행
+
+### 관련 문서
+
+- [팀원별 VPN 접근 제어](../docs/aws-infra/07-team-vpn-access.md)
+- [Linux SSH 및 권한 분리](../docs/aws-infra/08-linux-access-control.md)
+- [Monitoring 네트워크 정책](../docs/aws-infra/09-monitoring-network-access.md)
+- [IAM 팀원 계정 및 CLI 인증](../docs/aws-infra/10-iam-team-access.md)
+- [Terraform Stub 업데이트](../docs/aws-infra/11-stub-infra-update.md)
+
+### 현재 한계
+
+- 단일 Bastion 구조이며 HA 미구현
+- 팀원별 정책 확장 후 전체 재부팅 검증 미수행
+- FullAccess 및 sudo 권한은 엄격한 최소 권한이 아님
+- 모든 AWS API 요청에 MFA 강제 정책은 미적용
+- Grafana 및 Prometheus 서비스 연결 검증 예정
+- PostgreSQL 복제 및 S3 백업 복구 미구현
+- HA 담당 CLI 및 Terraform 인증 결과 확인 예정
+
+### 후속 작업
+
+- HA 담당 AWS 인증 및 Terraform Plan 검증
+- DB 담당 sudo 권한 요구사항 확인
+- App VPN 및 SSH 접근 제어
+- ASG 인스턴스 계정 초기화 자동화
+- S3 백업 전용 IAM Role
+- Route53 및 HTTPS 연동
+- Bastion 이중화 및 장애 전환
+- 전체 인프라 통합 테스트
+- 프로젝트 종료 후 권한 회수 및 비용 정리
+
+### 현재 상태
+
+기본 AWS 인프라 및 팀원별 관리 접근 환경 구축 완료.
+HA, DB 복제, 자동 배포, 통합 모니터링은
+팀원별 후속 작업과 연동하여 진행한다.
