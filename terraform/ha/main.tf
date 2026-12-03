@@ -106,8 +106,17 @@ resource "aws_lb_listener" "http" {
   protocol          = "HTTP"
 
   default_action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.app.arn
+    type             = var.enable_https ? "redirect" : "forward"
+    target_group_arn = var.enable_https ? null : aws_lb_target_group.app.arn
+
+    dynamic "redirect" {
+      for_each = var.enable_https ? [1] : []
+      content {
+        port        = "443"
+        protocol    = "HTTPS"
+        status_code = "HTTP_301"
+      }
+    }
   }
 }
 
@@ -186,18 +195,11 @@ resource "aws_launch_template" "app" {
   key_name               = local.stub.key_name
   vpc_security_group_ids = [local.sg["app"]]
 
-  user_data = base64encode(<<-EOF
-  #!/bin/bash
-  dnf install -y nginx
-  echo "hello from $(hostname)" > /usr/share/nginx/html/index.html
-  echo "ok" > /usr/share/nginx/html/healthz
-  if systemctl is-active --quiet firewalld; then
-    firewall-cmd --permanent --add-service=http
-    firewall-cmd --reload
-  fi
-  systemctl enable --now nginx
-  EOF
-  )
+  user_data = base64encode(templatefile("${path.module}/user_data.sh.tftpl", {
+    repo_url    = var.repo_url
+    repo_branch = var.repo_branch
+    db_url      = "postgresql://${var.db_user}:${urlencode(var.db_password)}@${var.db_host}:5432/${var.db_name}"
+  }))
 
   tag_specifications {
     resource_type = "instance"
@@ -214,12 +216,19 @@ resource "aws_autoscaling_group" "app" {
 
   launch_template {
     id      = aws_launch_template.app.id
-    version = "$Latest"
+    version = aws_launch_template.app.latest_version # "$Latest" → 이걸로
   }
 
   target_group_arns         = [aws_lb_target_group.app.arn]
   health_check_type         = "ELB"
-  health_check_grace_period = 300
+  health_check_grace_period = 600 # 300 → 600
+
+  instance_refresh { # 새로 추가
+    strategy = "Rolling"
+    preferences {
+      min_healthy_percentage = 50
+    }
+  }
 }
 
 resource "aws_autoscaling_policy" "req" {

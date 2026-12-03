@@ -1,0 +1,18 @@
+#!/bin/bash
+set -euo pipefail
+exec > /var/log/user-data.log 2>&1
+
+mkdir -p /opt/url-shortener
+cat > /opt/url-shortener/.env <<'ENV'
+DATABASE_URL=${db_url}
+ENV
+chown -R rocky:rocky /opt/url-shortener
+chmod 600 /opt/url-shortener/.env
+
+dnf install -y git ansible-core
+
+git clone --depth 1 -b ${repo_branch} ${repo_url} /opt/ansible-src
+ansible-galaxy collection install -r /opt/ansible-src/url-infra/requirements.yml
+
+ansible-pull -U ${repo_url} -C ${repo_branch} -d /opt/ansible-src \
+  -i localhost, url-infra/aws-api.yml
