@@ -237,6 +237,7 @@ resource "aws_instance" "data_ec2" {
   subnet_id              = aws_subnet.private_subnet[count.index + 2].id
   vpc_security_group_ids = [aws_security_group.this["db"].id]
   key_name               = aws_key_pair.admin.key_name
+  iam_instance_profile   = aws_iam_instance_profile.db_backup.name
   tags = {
     Name = count.index == 0 ? "stub-db-a" : "stub-db-c",
     Role = "db"
@@ -281,7 +282,7 @@ resource "aws_eip" "bastion" {
 # s3 버킷 생성
 resource "aws_s3_bucket" "backup" {
   bucket_prefix = "catteam-db-backup-"
-  force_destroy = true
+  force_destroy = false
 }
 
 # 엔드 포인트 생성과 프라이빗 라우팅 테이블 붙이기
