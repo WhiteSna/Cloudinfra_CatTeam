@@ -206,8 +206,11 @@ resource "aws_vpc_security_group_egress_rule" "mon_out" {
 
 # rocky ami 조회
 data "aws_ami" "rocky" {
-  most_recent = true
-  owners      = ["792107900819"]
+  filter {
+    name   = "image-id"
+    values = ["ami-015dc263f405fc73c"]
+  }
+  owners = ["792107900819"]
   filter {
     name   = "name"
     values = ["Rocky-8-EC2-Base-8.10*"]
@@ -220,8 +223,11 @@ data "aws_ami" "rocky" {
 
 # ubuntu ami 조회
 data "aws_ami" "ubuntu" {
-  most_recent = true
-  owners      = ["099720109477"]
+  filter {
+    name   = "image-id"
+    values = ["ami-05c9f734cdafdd03a"]
+  }
+  owners = ["099720109477"]
   filter {
     name   = "name"
     values = ["ubuntu/images/hvm-ssd/ubuntu-jammy-22.04-amd64-server-*"]
