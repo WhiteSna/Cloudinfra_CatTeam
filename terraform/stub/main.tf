@@ -283,6 +283,12 @@ resource "aws_eip" "bastion" {
   instance = aws_instance.bastion_ec2.id
   domain   = "vpc"
   tags     = { Name = "stub-bastion-eip" }
+
+  # Runtime EIP failover is managed outside Terraform.
+  lifecycle {
+    ignore_changes  = [instance]
+    prevent_destroy = true
+  }
 }
 
 # s3 버킷 생성
