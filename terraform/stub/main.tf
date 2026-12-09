@@ -257,6 +257,7 @@ resource "aws_instance" "mon_ec2" {
   subnet_id              = aws_subnet.private_subnet[1].id
   vpc_security_group_ids = [aws_security_group.this["mon"].id]
   key_name               = aws_key_pair.admin.key_name
+  iam_instance_profile   = aws_iam_instance_profile.mon_discovery.name
   tags = {
     Name = "stub-mon-c"
     Role = "mon"
