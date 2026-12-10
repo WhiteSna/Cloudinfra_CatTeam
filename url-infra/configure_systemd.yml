@@ -27,6 +27,56 @@
         enabled: true
         state: started
 
+    - name: node_exporter 시스템 계정 생성
+      ansible.builtin.user:
+        name: node_exporter
+        system: true
+        shell: /sbin/nologin
+        create_home: false
+
+    - name: node_exporter 압축 해제
+      ansible.builtin.unarchive:
+        src: /home/user1/node_exporter-1.13.1.linux-amd64.tar.gz
+        dest: /tmp
+        remote_src: false
+
+    - name: node_exporter 바이너리 배치
+      ansible.builtin.copy:
+        src: /tmp/node_exporter-1.13.1.linux-amd64/node_exporter
+        dest: /usr/local/bin/node_exporter
+        owner: root
+        group: root
+        mode: '0755'
+        remote_src: true
+
+    - name: node_exporter systemd 서비스 등록
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/node_exporter.service
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=Prometheus Node Exporter
+          After=network.target
+
+          [Service]
+          User=node_exporter
+          Group=node_exporter
+          ExecStart=/usr/local/bin/node_exporter
+          Restart=always
+          RestartSec=5
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: node_exporter 서비스 실행 및 자동 시작
+      ansible.builtin.systemd:
+        name: node_exporter
+        daemon_reload: true
+        enabled: true
+        state: started
+
   handlers:
     - name: Reload and restart FastAPI
       ansible.builtin.systemd:

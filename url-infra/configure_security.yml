@@ -1,9 +1,14 @@
----
 - name: API 서버 방화벽 설정
   hosts: api
-  become: true
 
   tasks:
+    - name: Prometheus Node Exporter 포트(9100/tcp) 허용
+      ansible.posix.firewalld:
+        zone: public
+        port: 9100/tcp
+        permanent: true
+        immediate: true
+        state: enabled
     - name: firewalld 관리 패키지 설치
       ansible.builtin.dnf:
         name:
