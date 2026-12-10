@@ -1,0 +1,117 @@
+---
+- name: Deploy FastAPI URL Shortener runtime
+  hosts: local_api
+  become: true
+  vars:
+    app_src_dir: "{{ playbook_dir }}/../url-shortener"
+    app_dest_dir: /opt/url-shortener
+    app_venv_dir: /opt/url-shortener/.venv
+    wheels_dir: /home/user1/wheels
+    service_name: url-shortener
+
+  tasks:
+    - name: Create target directory
+      ansible.builtin.file:
+        path: "{{ app_dest_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Copy application files to target directory
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: "{{ app_dest_dir }}/"
+        remote_src: false
+        mode: preserve
+      loop:
+        - "{{ app_src_dir }}/app"
+        - "{{ app_src_dir }}/requirements.txt"
+
+    - name: Create virtual environment
+      ansible.builtin.command:
+        cmd: "python3 -m venv {{ app_venv_dir }}"
+        creates: "{{ app_venv_dir }}/bin/python"
+
+    - name: Install Python dependencies from local wheels
+      ansible.builtin.pip:
+        requirements: "{{ app_dest_dir }}/requirements.txt"
+        virtualenv: "{{ app_venv_dir }}"
+        virtualenv_command: "python3 -m venv"
+        extra_args: "--no-index --find-links={{ wheels_dir }}"
+
+    - name: Create systemd service unit
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/{{ service_name }}.service"
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=FastAPI URL Shortener Service
+          After=network.target
+
+          [Service]
+          WorkingDirectory={{ app_dest_dir }}
+          ExecStart={{ app_venv_dir }}/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+          Restart=always
+          RestartSec=5
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Reload systemd and enable service
+      ansible.builtin.systemd:
+        name: "{{ service_name }}"
+        daemon_reload: true
+        enabled: true
+    - name: Create node_exporter system user
+      ansible.builtin.user:
+        name: node_exporter
+        shell: /sbin/nologin
+        system: true
+        create_home: false
+
+    - name: Extract node_exporter archive
+      ansible.builtin.unarchive:
+        src: /home/user1/node_exporter-1.13.1.linux-amd64.tar.gz
+        dest: /tmp
+        creates: /tmp/node_exporter-1.13.1.linux-amd64/node_exporter
+
+    - name: Install node_exporter binary
+      ansible.builtin.copy:
+        src: /tmp/node_exporter-1.13.1.linux-amd64/node_exporter
+        dest: /usr/local/bin/node_exporter
+        owner: node_exporter
+        group: node_exporter
+        mode: "0755"
+        remote_src: true
+
+    - name: Create node_exporter systemd service unit
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/node_exporter.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Prometheus Node Exporter
+          After=network.target
+
+          [Service]
+          User=node_exporter
+          Group=node_exporter
+          ExecStart=/usr/local/bin/node_exporter
+          Restart=always
+          RestartSec=5
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Start and enable node_exporter service
+      ansible.builtin.systemd:
+        name: node_exporter
+        state: started
+        enabled: true
+        daemon_reload: true
+
+    - name: Allow Prometheus Node Exporter port 9100/tcp in firewalld
+      ansible.posix.firewalld:
+        port: 9100/tcp
+        permanent: true
+        immediate: true
+        state: enabled
