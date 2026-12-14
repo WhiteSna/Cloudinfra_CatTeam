@@ -204,6 +204,22 @@
       delay: 2
       until: health_check.status == 200
 
+
+    - name: junwoo 계정 생성 및 sudo 그룹 추가
+      ansible.builtin.user:
+        name: junwoo
+        shell: /bin/bash
+        groups: wheel
+        append: true
+        create_home: true
+        state: present
+
+    - name: junwoo SSH 공개키 등록
+      ansible.posix.authorized_key:
+        user: junwoo
+        state: present
+        key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFhjdAXmTDpIGpzG4ydaXTGCu3cVzAnRdHIVgKyHEbxt catteam"
+
   handlers:
     - name: Restart FastAPI
       ansible.builtin.service_facts:
