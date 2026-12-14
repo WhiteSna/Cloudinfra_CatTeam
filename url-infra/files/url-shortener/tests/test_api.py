@@ -171,3 +171,12 @@ def test_health_reports_database_failure(client: TestClient) -> None:
 
     assert response.status_code == 503
     assert response.json() == {"status": "degraded", "database": "error"}
+
+
+def test_index_serves_frontend(client: TestClient) -> None:
+    """루트 경로는 단축 코드로 처리되지 않고 프런트엔드 HTML을 반환해야 합니다."""
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    assert 'id="shorten-form"' in response.text
