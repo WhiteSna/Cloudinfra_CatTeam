@@ -4,9 +4,10 @@ import logging
 import os
 from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -17,6 +18,9 @@ from app.models import URL
 from app.schemas import URLCreate, URLCreated, URLInfo
 
 logger = logging.getLogger(__name__)
+
+# 프런트엔드 화면(단일 HTML 파일)이 있는 위치입니다.
+INDEX_HTML = Path(__file__).resolve().parent / "static" / "index.html"
 
 
 @asynccontextmanager
@@ -111,7 +115,14 @@ def health_check(db: Session = Depends(get_db)) -> JSONResponse | dict[str, str]
 @app.get("/healthz")
 def healthz():
     return {"status": "ok"}
-    
+
+
+@app.get("/", include_in_schema=False)
+def index() -> FileResponse:
+    """단축 URL을 만들고 조회하는 프런트엔드 화면을 반환합니다."""
+    return FileResponse(INDEX_HTML, media_type="text/html")
+
+
 @app.get("/{short_code}", response_class=RedirectResponse, summary="원본 URL로 리다이렉트합니다")
 def redirect_to_original(short_code: str, db: Session = Depends(get_db)) -> RedirectResponse:
     """코드가 있으면 접속 횟수를 먼저 증가시키고 HTTP 307로 원본 URL에 이동시킵니다."""

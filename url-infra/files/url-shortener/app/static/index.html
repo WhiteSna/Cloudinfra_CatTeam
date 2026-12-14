@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>cloud-play · 단축 URL</title>
+  <meta name="description" content="긴 주소를 짧고 깔끔한 링크로 바꿔 주는 단축 URL 서비스">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M13 19l6-6M11.5 15.5l-2 2a3.5 3.5 0 0 0 5 5l2-2M20.5 16.5l2-2a3.5 3.5 0 0 0-5-5l-2 2' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --surface-2: #f1f3f9;
+      --border: #e3e6ef;
+      --text: #161a2b;
+      --muted: #616883;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-soft: #eef0ff;
+      --ok: #12805c;
+      --ok-soft: #e7f6ef;
+      --bad: #c2373b;
+      --bad-soft: #fdecec;
+      --warn: #a76100;
+      --warn-soft: #fff4e2;
+      --shadow: 0 1px 2px rgba(22, 26, 43, .04), 0 8px 24px rgba(22, 26, 43, .06);
+      --radius: 14px;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e1018;
+        --surface: #161925;
+        --surface-2: #1d2131;
+        --border: #2a2f43;
+        --text: #eceef7;
+        --muted: #9aa1bb;
+        --accent: #8b85ff;
+        --accent-hover: #a29dff;
+        --accent-soft: #24234a;
+        --ok: #4cc79a;
+        --ok-soft: #133328;
+        --bad: #ff8589;
+        --bad-soft: #3a1b1e;
+        --warn: #f3b25b;
+        --warn-soft: #3a2a12;
+        --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+        "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    a { color: var(--accent); }
+    button, input { font: inherit; color: inherit; }
+    :focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+
+    .wrap { width: 100%; max-width: 720px; margin: 0 auto; padding: 0 20px; }
+
+    /* 상단 바 */
+    header { padding: 20px 0; }
+    header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.01em; text-decoration: none; color: var(--text); }
+    .brand-mark { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; }
+    .brand-mark svg { width: 18px; height: 18px; }
+    .status {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 13px; color: var(--muted);
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .status[data-state="ok"] .dot { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+    .status[data-state="bad"] .dot { background: var(--bad); box-shadow: 0 0 0 3px var(--bad-soft); }
+
+    /* 본문 */
+    main { flex: 1; padding: 28px 0 56px; }
+    .hero { text-align: center; margin: 12px 0 28px; }
+    .hero h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.2; letter-spacing: -.03em; margin: 0 0 10px; }
+    .hero h1 em { font-style: normal; color: var(--accent); }
+    .hero p { margin: 0; color: var(--muted); font-size: 16px; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 20px;
+    }
+    .card + .card, .card + section, section + section { margin-top: 20px; }
+
+    .shorten { display: flex; gap: 10px; }
+    .field { flex: 1; position: relative; }
+    .field svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--muted); pointer-events: none; }
+    input[type="text"] {
+      width: 100%; height: 52px; padding: 0 14px 0 42px;
+      border: 1px solid var(--border); border-radius: 10px;
+      background: var(--surface-2); font-size: 16px;
+      transition: border-color .15s, background .15s;
+    }
+    input[type="text"]:focus { border-color: var(--accent); background: var(--surface); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+    input[type="text"][aria-invalid="true"] { border-color: var(--bad); }
+
+    .btn {
+      height: 52px; padding: 0 22px; border-radius: 10px; border: 0;
+      background: var(--accent); color: #fff; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: background .15s, transform .05s; white-space: nowrap;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:active { transform: translateY(1px); }
+    .btn[disabled] { opacity: .65; cursor: progress; }
+    .btn-ghost {
+      height: 36px; padding: 0 12px; border-radius: 8px; font-size: 14px; font-weight: 500;
+      background: var(--surface); color: var(--text); border: 1px solid var(--border); cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; text-decoration: none; white-space: nowrap;
+    }
+    .btn-ghost:hover { background: var(--surface-2); }
+    .btn-ghost svg { width: 16px; height: 16px; }
+    .btn-ghost.copied { color: var(--ok); border-color: var(--ok); }
+
+    .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .msg { margin: 12px 2px 0; font-size: 14px; min-height: 1px; }
+    .msg.error { color: var(--bad); }
+    .hint { margin: 10px 2px 0; font-size: 13px; color: var(--muted); }
+
+    /* 결과 */
+    .result {
+      margin-top: 16px; padding: 16px; border-radius: 12px;
+      background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+      animation: pop .25s ease-out;
+    }
+    .result[hidden] { display: none; }
+    @keyframes pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .result-label { font-size: 12px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+    .result-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+    .short-link { font-family: var(--mono); font-size: 18px; font-weight: 600; color: var(--text); text-decoration: none; word-break: break-all; flex: 1; min-width: 200px; }
+    .short-link:hover { text-decoration: underline; }
+    .result-orig { margin-top: 8px; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .actions { display: flex; gap: 8px; }
+
+    /* 섹션 공통 */
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 2px 10px; }
+    .section-head h2 { font-size: 16px; margin: 0; letter-spacing: -.01em; }
+    .section-head span { font-size: 13px; color: var(--muted); }
+    .link-btn { background: none; border: 0; padding: 0; color: var(--muted); font-size: 13px; cursor: pointer; text-decoration: underline; }
+    .link-btn:hover { color: var(--text); }
+
+    /* 최근 링크 */
+    .list { list-style: none; margin: 0; padding: 0; }
+    .item { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-top: 1px solid var(--border); }
+    .item:first-child { border-top: 0; }
+    .item-main { flex: 1; min-width: 0; }
+    .item-short { display: block; font-family: var(--mono); font-weight: 600; font-size: 15px; color: var(--text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .item-short:hover { color: var(--accent); }
+    .item-orig { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .badge { font-size: 12px; color: var(--muted); background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .empty { text-align: center; color: var(--muted); font-size: 14px; padding: 18px 0 6px; }
+
+    /* 조회 */
+    .lookup { display: flex; gap: 10px; }
+    .lookup input[type="text"] { height: 44px; padding-left: 14px; font-size: 15px; }
+    .lookup .btn { height: 44px; padding: 0 18px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+    .stats[hidden] { display: none; }
+    .stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; min-width: 0; }
+    .stat dt { font-size: 12px; color: var(--muted); }
+    .stat dd { margin: 2px 0 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stat.wide { grid-column: 1 / -1; }
+    .stat .big { font-size: 22px; font-variant-numeric: tabular-nums; }
+
+    footer { padding: 24px 0 32px; color: var(--muted); font-size: 13px; text-align: center; }
+    footer a { color: var(--muted); }
+
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+
+    @media (max-width: 560px) {
+      .shorten, .lookup { flex-direction: column; }
+      .btn { width: 100%; }
+      .stats { grid-template-columns: 1fr 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M9.5 14.5l5-5"/><path d="M8 11.5l-1.6 1.6a3.3 3.3 0 0 0 4.6 4.6l1.6-1.6"/><path d="M16 12.5l1.6-1.6a3.3 3.3 0 0 0-4.6-4.6L11.4 7.9"/></svg>
+        </span>
+        cloud-play
+      </a>
+      <span class="status" id="status" data-state="pending" role="status">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="status-text">상태 확인 중</span>
+      </span>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <div class="hero">
+        <h1>긴 주소를 <em>짧고 깔끔하게</em></h1>
+        <p>링크를 붙여 넣으면 바로 공유할 수 있는 단축 URL을 만들어 드려요.</p>
+      </div>
+
+      <div class="card">
+        <form class="shorten" id="shorten-form" novalidate>
+          <label class="field">
+            <span class="sr-only">줄일 URL</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1"/><path d="M14 10a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1"/></svg>
+            <input type="text" id="url-input" name="url" inputmode="url" autocomplete="off" spellcheck="false"
+                   placeholder="https://example.com/아주/긴/주소" aria-describedby="shorten-msg" required>
+          </label>
+          <button class="btn" id="shorten-btn" type="submit">
+            <span id="shorten-btn-text">줄이기</span>
+          </button>
+        </form>
+        <p class="msg" id="shorten-msg" aria-live="polite"></p>
+
+        <div class="result" id="result" hidden aria-live="polite">
+          <div class="result-label">단축 링크가 만들어졌어요</div>
+          <div class="result-row">
+            <a class="short-link" id="result-link" href="#" target="_blank" rel="noopener"></a>
+            <div class="actions">
+              <button class="btn-ghost" type="button" id="result-copy">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+                <span>복사</span>
+              </button>
+              <a class="btn-ghost" id="result-open" href="#" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+                <span>열기</span>
+              </a>
+            </div>
+          </div>
+          <div class="result-orig" id="result-orig"></div>
+        </div>
+      </div>
+
+      <section class="card" aria-labelledby="recent-title">
+        <div class="section-head">
+          <h2 id="recent-title">최근 만든 링크</h2>
+          <button class="link-btn" type="button" id="recent-clear" hidden>목록 비우기</button>
+        </div>
+        <ul class="list" id="recent-list"></ul>
+        <p class="empty" id="recent-empty">아직 만든 링크가 없어요. 이 브라우저에서 만든 링크만 여기에 보여요.</p>
+      </section>
+
+      <section class="card" aria-labelledby="lookup-title">
+        <div class="section-head">
+          <h2 id="lookup-title">클릭 수 조회</h2>
+          <span>단축 링크나 코드를 입력하세요</span>
+        </div>
+        <form class="lookup" id="lookup-form" novalidate>
+          <label class="field">
+            <span class="sr-only">단축 링크 또는 코드</span>
+            <input type="text" id="lookup-input" autocomplete="off" spellcheck="false" placeholder="예: J4wVss" aria-describedby="lookup-msg">
+          </label>
+          <button class="btn" type="submit" id="lookup-btn">조회</button>
+        </form>
+        <p class="msg" id="lookup-msg" aria-live="polite"></p>
+        <dl class="stats" id="stats" hidden>
+          <div class="stat"><dt>코드</dt><dd id="stat-code"></dd></div>
+          <div class="stat"><dt>클릭 수</dt><dd class="big" id="stat-clicks"></dd></div>
+          <div class="stat"><dt>만든 날짜</dt><dd id="stat-created"></dd></div>
+          <div class="stat wide"><dt>원본 주소</dt><dd id="stat-orig"></dd></div>
+        </dl>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">CatTeam 클라우드 인프라 프로젝트 · ALB + Auto Scaling + PostgreSQL 복제</div>
+  </footer>
+
+  <script>
+  (() => {
+    "use strict";
+
+    const RECENT_KEY = "cloudplay.recent";
+    const RECENT_MAX = 10;
+    const $ = (id) => document.getElementById(id);
+
+    // 앱이 ALB 뒤에서 http로 응답하는 경우가 있어, 단축 링크는 현재 페이지 주소 기준으로 만듭니다.
+    const shortUrlOf = (code) => `${location.origin}/${code}`;
+
+    // FastAPI 오류 응답(detail 문자열 또는 검증 오류 배열)을 사람이 읽을 문장으로 바꿉니다.
+    async function errorMessage(response) {
+      if (response.status === 503) return "지금 데이터베이스에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.";
+      if (response.status === 404) return "해당 코드를 찾을 수 없어요.";
+      try {
+        const body = await response.json();
+        if (typeof body.detail === "string") return body.detail;
+        if (Array.isArray(body.detail) && body.detail[0]?.msg) {
+          return body.detail[0].msg.replace(/^Value error,\s*/i, "");
+        }
+      } catch (_) { /* JSON이 아니면 기본 문구 사용 */ }
+      return `요청을 처리하지 못했어요 (HTTP ${response.status}).`;
+    }
+
+    // ---------- 서비스 상태 ----------
+    async function checkHealth() {
+      const box = $("status");
+      const text = $("status-text");
+      try {
+        const response = await fetch("/health", { cache: "no-store" });
+        const body = await response.json().catch(() => ({}));
+        if (response.ok && body.status === "ok") {
+          box.dataset.state = "ok";
+          text.textContent = "서비스 정상";
+        } else {
+          box.dataset.state = "bad";
+          text.textContent = "DB 연결 문제";
+        }
+      } catch (_) {
+        box.dataset.state = "bad";
+        text.textContent = "서버 응답 없음";
+      }
+    }
+
+    // ---------- 최근 링크 (이 브라우저에만 저장) ----------
+    function loadRecent() {
+      try {
+        const items = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+        return Array.isArray(items) ? items : [];
+      } catch (_) { return []; }
+    }
+    function saveRecent(items) {
+      try { localStorage.setItem(RECENT_KEY, JSON.stringify(items.slice(0, RECENT_MAX))); } catch (_) { /* 저장 불가 무시 */ }
+    }
+    function addRecent(entry) {
+      const items = loadRecent().filter((item) => item.code !== entry.code);
+      items.unshift(entry);
+      saveRecent(items);
+      renderRecent();
+    }
+
+    function copyButton(getText) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn-ghost";
+      button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span>복사</span>';
+      button.addEventListener("click", () => copyText(getText(), button));
+      return button;
+    }
+
+    function renderRecent() {
+      const list = $("recent-list");
+      const items = loadRecent();
+      list.replaceChildren();
+      $("recent-empty").hidden = items.length > 0;
+      $("recent-clear").hidden = items.length === 0;
+
+      for (const item of items) {
+        const li = document.createElement("li");
+        li.className = "item";
+
+        const main = document.createElement("div");
+        main.className = "item-main";
+        const link = document.createElement("a");
+        link.className = "item-short";
+        link.href = shortUrlOf(item.code);
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = `${location.host}/${item.code}`;
+        const orig = document.createElement("div");
+        orig.className = "item-orig";
+        orig.textContent = item.original;
+        orig.title = item.original;
+        main.append(link, orig);
+
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = "클릭 …";
+        refreshClicks(item.code, badge);
+
+        li.append(main, badge, copyButton(() => shortUrlOf(item.code)));
+        list.append(li);
+      }
+    }
+
+    async function refreshClicks(code, badge) {
+      try {
+        const response = await fetch(`/api/urls/${encodeURIComponent(code)}`, { cache: "no-store" });
+        if (!response.ok) { badge.textContent = response.status === 404 ? "삭제됨" : "클릭 -"; return; }
+        const info = await response.json();
+        badge.textContent = `클릭 ${info.click_count.toLocaleString("ko-KR")}`;
+      } catch (_) {
+        badge.textContent = "클릭 -";
+      }
+    }
+
+    // ---------- 복사 ----------
+    async function copyText(text, button) {
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      } catch (_) {
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.append(area);
+        area.select();
+        try { ok = document.execCommand("copy"); } catch (__) { ok = false; }
+        area.remove();
+      }
+      const label = button.querySelector("span");
+      const before = label.textContent;
+      label.textContent = ok ? "복사됨" : "복사 실패";
+      button.classList.toggle("copied", ok);
+      setTimeout(() => { label.textContent = before; button.classList.remove("copied"); }, 1500);
+    }
+
+    // ---------- 단축 ----------
+    function normalizeUrl(raw) {
+      const value = raw.trim();
+      if (!value) return "";
+      // 사용자가 example.com처럼 입력하면 https://를 붙여 줍니다.
+      return /^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `https://${value}`;
+    }
+
+    function setBusy(button, textEl, busy, idleText) {
+      button.disabled = busy;
+      if (busy) {
+        textEl.textContent = "";
+        const spinner = document.createElement("span");
+        spinner.className = "spinner";
+        spinner.setAttribute("aria-hidden", "true");
+        textEl.append(spinner, document.createTextNode(" 처리 중"));
+      } else {
+        textEl.textContent = idleText;
+      }
+    }
+
+    $("shorten-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const input = $("url-input");
+      const msg = $("shorten-msg");
+      const original = normalizeUrl(input.value);
+
+      msg.className = "msg";
+      msg.textContent = "";
+      input.removeAttribute("aria-invalid");
+      $("result").hidden = true;
+
+      if (!original) {
+        msg.className = "msg error";
+        msg.textContent = "줄일 주소를 입력해 주세요.";
+        input.setAttribute("aria-invalid", "true");
+        input.focus();
+        return;
+      }
+
+      setBusy($("shorten-btn"), $("shorten-btn-text"), true);
+      try {
+        const response = await fetch("/api/shorten", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ original_url: original }),
+        });
+        if (!response.ok) {
+          msg.className = "msg error";
+          msg.textContent = await errorMessage(response);
+          input.setAttribute("aria-invalid", "true");
+          return;
+        }
+        const data = await response.json();
+        const shortUrl = shortUrlOf(data.short_code);
+
+        $("result-link").href = shortUrl;
+        $("result-link").textContent = shortUrl.replace(/^https?:\/\//, "");
+        $("result-open").href = shortUrl;
+        $("result-orig").textContent = `원본: ${data.original_url}`;
+        $("result-orig").title = data.original_url;
+        $("result").hidden = false;
+
+        addRecent({ code: data.short_code, original: data.original_url, created: Date.now() });
+        input.value = "";
+      } catch (_) {
+        msg.className = "msg error";
+        msg.textContent = "서버에 연결할 수 없어요. 네트워크를 확인해 주세요.";
+      } finally {
+        setBusy($("shorten-btn"), $("shorten-btn-text"), false, "줄이기");
+      }
+    });
+
+    $("result-copy").addEventListener("click", (event) => {
+      copyText($("result-link").href, event.currentTarget);
+    });
+
+    $("recent-clear").addEventListener("click", () => {
+      saveRecent([]);
+      renderRecent();
+    });
+
+    // ---------- 조회 ----------
+    function extractCode(raw) {
+      const value = raw.trim();
+      if (!value) return "";
+      try {
+        const url = new URL(value.includes("://") ? value : `https://${value}`);
+        if (value.includes("/")) return url.pathname.replace(/^\/+|\/+$/g, "");
+      } catch (_) { /* 코드만 입력한 경우 */ }
+      return value.replace(/^\/+|\/+$/g, "");
+    }
+
+    $("lookup-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const code = extractCode($("lookup-input").value);
+      const msg = $("lookup-msg");
+      msg.className = "msg";
+      msg.textContent = "";
+      $("stats").hidden = true;
+
+      if (!code) {
+        msg.className = "msg error";
+        msg.textContent = "단축 링크나 코드를 입력해 주세요.";
+        return;
+      }
+
+      const button = $("lookup-btn");
+      button.disabled = true;
+      try {
+        const response = await fetch(`/api/urls/${encodeURIComponent(code)}`, { cache: "no-store" });
+        if (!response.ok) {
+          msg.className = "msg error";
+          msg.textContent = await errorMessage(response);
+          return;
+        }
+        const info = await response.json();
+        $("stat-code").textContent = info.short_code;
+        $("stat-clicks").textContent = info.click_count.toLocaleString("ko-KR");
+        $("stat-created").textContent = new Date(info.created_at).toLocaleDateString("ko-KR");
+        $("stat-orig").textContent = info.original_url;
+        $("stat-orig").title = info.original_url;
+        $("stats").hidden = false;
+      } catch (_) {
+        msg.className = "msg error";
+        msg.textContent = "서버에 연결할 수 없어요. 네트워크를 확인해 주세요.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    checkHealth();
+    renderRecent();
+    $("url-input").focus();
+  })();
+  </script>
+</body>
+</html>
